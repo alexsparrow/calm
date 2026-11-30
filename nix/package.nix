@@ -88,6 +88,23 @@ rustPlatform.buildRustPackage {
     })
   ];
 
+  postInstall = lib.optionalString stdenv.hostPlatform.isDarwin ''
+    app="$out/Applications/Calm.app/Contents"
+    mkdir -p "$app/MacOS"
+    mv "$out/bin/calm" "$app/MacOS/calm"
+    ln -s ../Applications/Calm.app/Contents/MacOS/calm "$out/bin/calm"
+    cat > "$app/Info.plist" <<'EOF'
+    ${lib.generators.toPlist { escape = true; } {
+      CFBundleName = "Calm";
+      CFBundleIdentifier = "com.github.alexsparrow.calm";
+      CFBundleExecutable = "calm";
+      CFBundlePackageType = "APPL";
+      CFBundleVersion = cargo.package.version;
+      CFBundleShortVersionString = cargo.package.version;
+    }}
+    EOF
+  '';
+
   postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
     wrapProgram $out/bin/calm --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
   '';

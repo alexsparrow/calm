@@ -263,7 +263,14 @@ nixpkgs.overlays = [ inputs.calm.overlays.default ];
 home.packages = [ pkgs.calm ];                # or environment.systemPackages
 ```
 
-On macOS, calm renders with Metal. Try a translucent window against your desktop:
+On macOS, build and open the app bundle from the checkout:
+
+```sh
+nix build
+open ./result/Applications/Calm.app
+```
+
+The bundle and the `calm` command use the same Metal renderer. To try a translucent window:
 
 ```sh
 nix run . -- --demo --opacity 0.65
