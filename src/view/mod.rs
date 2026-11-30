@@ -1541,6 +1541,7 @@ impl Render for CalmView {
 
         let frame = built.frame;
         let cpu_last = self.cpu_last.clone();
+        let left_padding = chrome::topbar_left_padding(window);
         let th = self.theme;
 
         div()
@@ -1594,11 +1595,11 @@ impl Render for CalmView {
                 )
                 .size_full(),
             )
-            .when(!scene::skip("chrome"), |d| d.child(self.top_bar(cx)).child(self.zoom_slider(cx)).child(self.switcher(cx)))
+            .when(!scene::skip("chrome"), |d| d.child(self.top_bar(left_padding, cx)).child(self.zoom_slider(cx)).child(self.switcher(cx)))
             .children(self.tooltip_card())
             .children(self.drawer_card(cx))
             .children(self.editor_panel(cx))
-            .children(self.menu_panel(cx))
+            .children(self.menu_panel(left_padding, cx))
             .children(self.mode_bar(cx))
             .children(self.hints_layer())
             .children(self.prompt_panel(cx))

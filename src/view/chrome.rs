@@ -17,6 +17,16 @@ use crate::spec::{Bind, Detail};
 use crate::theme::with_alpha;
 
 pub const TOPBAR_H: f32 = 64.;
+const TOPBAR_PADDING: f32 = 28.;
+
+pub(super) fn topbar_left_padding(window: &gpui::Window) -> f32 {
+    if cfg!(target_os = "macos") && !window.is_fullscreen() {
+        88. // Leave the native traffic lights and their hit targets clear.
+    } else {
+        TOPBAR_PADDING
+    }
+}
+
 pub const DRAWER_W: f32 = 320.;
 /// Orange: an all-day event that an event falls on (red is a clash with a timed one).
 const ALL_DAY_OVERLAP: gpui::Hsla = gpui::Hsla { h: 25. / 360., s: 0.85, l: 0.58, a: 1. };
@@ -96,12 +106,12 @@ impl CalmView {
         }
     }
 
-    pub(super) fn top_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn top_bar(&self, left_padding: f32, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let th = self.theme;
         let (title, subtitle) = self.title();
         let sync_line = self.status_line();
         let key = hash(&title) ^ hash(&subtitle);
-        let ChipLayout { row: primary, names, compact, .. } = self.chip_layout();
+        let ChipLayout { row: primary, names, compact, .. } = self.chip_layout(left_padding);
         let pills = self.overlay_pills(cx);
         let chips = primary.iter().enumerate().map(|(k, &c)| {
             let hidden = self.hidden[c];
@@ -143,7 +153,8 @@ impl CalmView {
             .left_0()
             .right_0()
             .h(px(TOPBAR_H))
-            .px(px(28.))
+            .pl(px(left_padding))
+            .pr(px(TOPBAR_PADDING))
             .flex()
             .items_center()
             .justify_between()
@@ -1275,7 +1286,7 @@ impl CalmView {
     }
 
     /// The top-right menu: secondary calendars, then everyday actions with their keys.
-    pub(super) fn menu_panel(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+    pub(super) fn menu_panel(&self, left_padding: f32, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let t = self.menu.x;
         if t < 0.01 {
             return None;
@@ -1296,7 +1307,7 @@ impl CalmView {
                 .cursor_pointer()
                 .hover(move |s| s.bg(with_alpha(th.ink, 0.06)))
         };
-        let secondary = self.chip_layout().menu;
+        let secondary = self.chip_layout(left_padding).menu;
         let calendars = secondary.iter().map(|&c| {
             let hidden = self.hidden[c];
             let dot = th.cals[c].dot;
@@ -1520,14 +1531,14 @@ pub(super) struct ChipLayout {
 impl CalmView {
     /// Chips get what the title, clock and buttons leave: names first (long ones cut
     /// short), else just the dots, and whatever still doesn't fit moves to the menu.
-    pub(super) fn chip_layout(&self) -> ChipLayout {
+    pub(super) fn chip_layout(&self, left_padding: f32) -> ChipLayout {
         let (title, subtitle) = self.title();
         let cut = |s: &str, n: usize| -> String { if s.chars().count() > n { s.chars().take(n - 1).chain(std::iter::once('…')).collect() } else { s.to_string() } };
         let status_len = self.status_line().map_or(0, |(t, _)| t.chars().count() + 3) + self.pill_labels().iter().map(|l| l.chars().count() + 5).sum::<usize>();
         let title_w = (title.chars().count() as f32 * 11.5).max((subtitle.chars().count() + status_len) as f32 * 6.6);
-        // Measured: the clock column ~70 (60 compact), spacers 24, + ↕ with their gaps ~100, ‹ Today › and ☰ ~175, padding 56, gap 16.
+        // Measured: the clock column ~70 (60 compact), spacers 24, + ↕ with their gaps ~100, ‹ Today › and ☰ ~175, gap 16.
         let clock_w = if self.viewport.0 < 800. { 60. } else { 70. };
-        let room = self.viewport.0 - 56. - title_w - clock_w - 24. - 100. - 175. - 16.;
+        let room = self.viewport.0 - left_padding - TOPBAR_PADDING - title_w - clock_w - 24. - 100. - 175. - 16.;
         let (mut row, mut menu): (Vec<usize>, Vec<usize>) = (0..self.calendars.len()).partition(|&c| !self.calendars[c].secondary);
         let width = |names: &[String]| -> f32 { names.iter().map(|n| 41. + n.chars().count() as f32 * 6.9).sum() };
         // Longest names that fit: up to 18 characters, then 10.

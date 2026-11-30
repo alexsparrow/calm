@@ -79,7 +79,11 @@ fn main() {
                     (Some(_), true) => WindowBackgroundAppearance::Blurred,
                     (Some(_), false) => WindowBackgroundAppearance::Transparent,
                 },
-                titlebar: Some(TitlebarOptions { title: Some("calm".into()), ..Default::default() }),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("calm".into()),
+                    appears_transparent: cfg!(target_os = "macos"),
+                    ..Default::default()
+                }),
                 app_id: Some("calm".into()),
                 focus: true,
                 ..Default::default()
