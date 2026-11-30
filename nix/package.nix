@@ -4,6 +4,8 @@
   rustPlatform,
   pkg-config,
   makeWrapper,
+  makeDesktopItem,
+  copyDesktopItems,
   wayland,
   libxkbcommon,
   vulkan-loader,
@@ -57,12 +59,30 @@ rustPlatform.buildRustPackage {
   nativeBuildInputs = [
     pkg-config
     makeWrapper
+    copyDesktopItems
   ];
   # The SQLite crate links the system library when building under Nix.
   buildInputs = runtimeLibs ++ [ sqlite ];
 
   # The tests need nothing outside the sandbox (fake Google, in-memory and temp-file stores).
   doCheck = true;
+
+  # Named after the app_id set in main.rs, so compositors tie the window to this entry.
+  desktopItems = [
+    (makeDesktopItem {
+      name = "calm";
+      desktopName = "calm";
+      genericName = "Calendar";
+      comment = "A calendar viewer built on a grammar of time";
+      exec = "calm";
+      icon = "x-office-calendar";
+      categories = [
+        "Office"
+        "Calendar"
+      ];
+      startupWMClass = "calm";
+    })
+  ];
 
   postFixup = ''
     wrapProgram $out/bin/calm --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
