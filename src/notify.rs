@@ -263,8 +263,18 @@ pub fn next(items: &[Item], now: DateTime<Utc>) -> Option<&Item> {
 
 // --- Sending -------------------------------------------------------------------------------
 
+#[cfg(target_os = "macos")]
+fn show(n: &Note) -> bool {
+    // Pass calendar text as arguments so AppleScript treats it as data.
+    std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run", "--", &n.title, &n.body])
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
 /// Shows a notification through the desktop's daemon: `notify-send` if there is one, else
 /// D-Bus by `busctl`.
+#[cfg(not(target_os = "macos"))]
 fn show(n: &Note) -> bool {
     let quiet = std::process::Stdio::null;
     let sent = std::process::Command::new("notify-send")
@@ -380,7 +390,7 @@ pub fn cli(args: &[String]) -> i32 {
             if args.iter().any(|a| a == "--notify") {
                 let note = next.map(|e| words(e, &items, now)).unwrap_or(Note { key: String::new(), title: "calm".into(), body: "Nothing coming up".into() });
                 if !show(&note) {
-                    eprintln!("calm: couldn't reach a notification daemon (tried notify-send and busctl)");
+                    eprintln!("calm: couldn't deliver the desktop notification");
                     return 1;
                 }
             }

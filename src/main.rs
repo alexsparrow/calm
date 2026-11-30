@@ -62,8 +62,8 @@ fn main() {
     // calm.kdl's `window` sets translucency unless the command line already did.
     let (config, _) = viewconf::load();
     if opts.opacity.is_none() {
-        opts.opacity = config.settings.opacity;
-        opts.blur |= config.settings.blur;
+        opts.blur = config.settings.blur;
+        opts.opacity = config.settings.opacity.or(opts.blur.then_some(0.8));
     }
     Application::new().run(move |cx: &mut App| {
         view::bind_keys(cx);

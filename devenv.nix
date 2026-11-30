@@ -2,7 +2,7 @@
 
 let
   # Libraries gpui links against or dlopens at runtime on Linux.
-  runtimeLibs = with pkgs; [
+  runtimeLibs = with pkgs; lib.optionals stdenv.hostPlatform.isLinux [
     wayland
     libxkbcommon
     vulkan-loader
@@ -27,12 +27,17 @@ in
   packages = with pkgs; [
     pkg-config
     clang
-    mold
     cmake
     openssl
-    vulkan-tools
+  ] ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+    pkgs.rustPlatform.bindgenHook
+  ] ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+    pkgs.mold
+    pkgs.vulkan-tools
   ] ++ runtimeLibs;
 
-  env.LD_LIBRARY_PATH = lib.makeLibraryPath runtimeLibs;
-  languages.rust.rustflags = "-C link-arg=-fuse-ld=mold";
+  env = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    LD_LIBRARY_PATH = lib.makeLibraryPath runtimeLibs;
+  };
+  languages.rust.rustflags = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "-C link-arg=-fuse-ld=mold";
 }

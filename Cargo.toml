@@ -21,6 +21,10 @@ toml = "0.9"
 unicode-segmentation = "1.13"
 ureq = "3"
 
+# Compile Metal shaders on the device so Nix builds need no Xcode Metal toolchain.
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui = { version = "0.2.2", features = ["runtime_shaders"] }
+
 [profile.dev]
 opt-level = 1
 

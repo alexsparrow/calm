@@ -248,7 +248,7 @@ The longer list, with what's done: [docs/roadmap.md](docs/roadmap.md).
 
 ## Install
 
-calm is a Nix flake (Linux for now):
+The Nix flake supports Linux and Apple silicon Macs.
 
 ```sh
 nix run .                 # from a checkout: build and run
@@ -263,7 +263,14 @@ nixpkgs.overlays = [ inputs.calm.overlays.default ];
 home.packages = [ pkgs.calm ];                # or environment.systemPackages
 ```
 
-The package wraps `calm` with the libraries gpui loads at runtime (Vulkan, Wayland, X11). Your
+On macOS, calm renders with Metal. Try a translucent window against your desktop:
+
+```sh
+nix run . -- --demo --opacity 0.65
+nix run . -- --demo --opacity 0.65 --blur
+```
+
+On Linux, the package wraps `calm` with the libraries gpui loads at runtime (Vulkan, Wayland, X11). Your
 system needs to provide a working Vulkan driver.
 
 From source:
